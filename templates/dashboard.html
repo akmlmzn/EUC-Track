@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - EUC Track{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold mb-1">Welcome back, {{ username }}!</h3>
+                <p class="text-muted mb-0">Here's what's happening with your IT assets today.</p>
+            </div>
+            <div class="text-end">
+                <small class="text-muted">Last updated: Just now</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #4361ee, #3a0ca3);">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white opacity-75 mb-2">TOTAL ASSETS</h6>
+                    <h1 class="text-white">{{ total_assets or 0 }}</h1>
+                    <p class="mb-0 text-white opacity-90">All registered devices</p>
+                </div>
+                <i class="fas fa-server"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #4cc9f0, #4895ef);">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white opacity-75 mb-2">ACTIVE LAPTOPS</h6>
+                    <h1 class="text-white">{{ total_laptops or 0 }}</h1>
+                    <p class="mb-0 text-white opacity-90">Portable devices deployed</p>
+                </div>
+                <i class="fas fa-laptop"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #f72585, #7209b7);">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white opacity-75 mb-2">EMPLOYEES</h6>
+                    <h1 class="text-white">{{ total_employees or 0 }}</h1>
+                    <p class="mb-0 text-white opacity-90">With assigned assets</p>
+                </div>
+                <i class="fas fa-users"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #ff9e00, #ff5400);">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="text-white opacity-75 mb-2">REQUESTS TODAY</h6>
+                    <h1 class="text-white">0</h1>
+                    <p class="mb-0 text-white opacity-90">Pending actions</p>
+                </div>
+                <i class="fas fa-bell"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-chart-line text-primary me-2"></i> Asset Overview</h5>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" 
+                            data-bs-toggle="dropdown">Last 30 days</button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#">Last 7 days</a></li>
+                        <li><a class="dropdown-item" href="#">Last 30 days</a></li>
+                        <li><a class="dropdown-item" href="#">Last 90 days</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-bar fa-4x text-muted mb-3"></i>
+                    <h5 class="text-muted">Asset Analytics</h5>
+                    <p class="text-muted">Asset tracking analytics will be displayed here</p>
+                    <div class="row text-center mt-4">
+                        <div class="col-4">
+                            <div class="border rounded p-3">
+                                <h3 class="text-primary mb-1">{{ total_assets or 0 }}</h3>
+                                <small class="text-muted">Total Assets</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-3">
+                                <h3 class="text-success mb-1">{{ total_laptops or 0 }}</h3>
+                                <small class="text-muted">Active Laptops</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-3">
+                                <h3 class="text-warning mb-1">{{ total_in_repair or 0 }}</h3> 
+                                <small class="text-muted">In Repair</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt text-warning me-2"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('asset_list') }}" class="btn btn-outline-primary py-3 d-flex align-items-center justify-content-start">
+                        <i class="fas fa-plus-circle fa-2x me-3"></i>
+                        <div class="text-start">
+                            <strong>Add New Asset</strong>
+                            <div class="small text-muted">Register a new device</div>
+                        </div>
+                    </a>
+                    
+                    <a href="{{ url_for('export_csv') }}" class="btn btn-outline-success py-3 d-flex align-items-center justify-content-start text-decoration-none">
+                        <i class="fas fa-file-export fa-2x me-3"></i>
+                        <div class="text-start">
+                            <strong>Export Report</strong>
+                            <div class="small text-muted">Generate asset CSV</div>
+                        </div>
+                    </a>
+                    
+                    <button class="btn btn-outline-info py-3 d-flex align-items-center justify-content-start">
+                        <i class="fas fa-sync-alt fa-2x me-3"></i>
+                        <div class="text-start">
+                            <strong>Refresh Data</strong>
+                            <div class="small text-muted">Update dashboard stats</div>
+                        </div>
+                    </button>
+                </div>
+                
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="mb-3"><i class="fas fa-info-circle me-2"></i> System Status</h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Database Connection</span>
+                        <span class="badge bg-success">Active</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>API Status</span>
+                        <span class="badge bg-success">Running</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Last Backup</span>
+                        <span class="text-muted">Today, 02:00 AM</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

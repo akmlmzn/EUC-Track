@@ -1,0 +1,595 @@
+{% extends 'base.html' %}
+
+{% block title %}Asset Inventory - EUC Track{% endblock %}
+{% block page_title %}Asset Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Asset Inventory</h3>
+        <p class="text-muted mb-0">Manage and track all IT assets in your organization</p>
+    </div>
+    <div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAssetModal">
+            <i class="fas fa-plus-circle me-2"></i> Add New Asset
+        </button>
+        <button class="btn btn-outline-secondary ms-2" onclick="loadAssets()">
+            <i class="fas fa-sync-alt me-2"></i> Refresh
+        </button>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-filter me-2"></i> Filters</h5>
+                <button class="btn btn-sm btn-outline-primary" id="clearFilters">Clear All</button>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search assets...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Damaged">Damaged</option>
+                            <option value="Disposed">Disposed</option>
+                            <option value="In Repair">In Repair</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="modelFilter">
+                            <option value="">All Models</option>
+                            <optgroup label="Laptops">
+                                <option value="E490">Lenovo E490</option>
+                                <option value="X390 Yoga">Lenovo X390 Yoga</option>
+                                <option value="X13 Yoga">Lenovo X13 Yoga</option>
+                                <option value="E14">Lenovo E14</option>
+                                <option value="L14">Lenovo L14</option>
+                                <option value="Surface Pro">Surface Pro</option>
+                                <option value="Surface Laptop">Surface Laptop</option>
+                                <option value="Macbook">Macbook</option>
+                            </optgroup>
+                            <optgroup label="Desktops">
+                                <option value="M720s">Lenovo M720s</option>
+                                <option value="Neo50s">Lenovo Neo50s</option>
+                                <option value="P2 Ws">ThinkStation P2 Ws</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" onclick="applyFilters()">
+                            <i class="fas fa-search me-2"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="assetTable">
+                <thead>
+                    <tr class="table-light">
+                        <th>Asset ID</th>
+                        <th>Hostname</th>
+                        <th>Employee</th>
+                        <th>Serial No</th>
+                        <th>Model</th>
+                        <th>Date Deployed</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="assetTableBody">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+        <div class="text-center py-5" id="loadingIndicator">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading assets...</p>
+        </div>
+        <div class="text-center py-5 d-none" id="noAssetsMessage">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No assets found</h5>
+            <p class="text-muted">Add your first asset using the "Add New Asset" button</p>
+        </div>
+    </div>
+</div>
+
+<!-- Add Asset Modal -->
+<div class="modal fade" id="addAssetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i> Register New Asset</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addAssetForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Asset ID *</label>
+                            <input type="text" class="form-control" id="add_asset_id" required>
+                            <div class="form-text">Unique identifier for the asset</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Hostname *</label>
+                            <input type="text" class="form-control" id="add_hostname" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Serial Number</label>
+                            <input type="text" class="form-control" id="add_sn_no">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Model</label>
+                            <select class="form-select" id="add_model">
+                                <option value="">Select Model</option>
+                                <optgroup label="Laptops">
+                                    <option value="E490">Lenovo E490</option>
+                                    <option value="X390 Yoga">Lenovo X390 Yoga</option>
+                                    <option value="X13 Yoga">Lenovo X13 Yoga</option>
+                                    <option value="E14">Lenovo E14</option>
+                                    <option value="L14">Lenovo L14</option>
+                                    <option value="Surface Pro">Microsoft Surface Pro</option>
+                                    <option value="Surface Laptop">Microsoft Surface Laptop</option>
+                                    <option value="Macbook">Apple Macbook</option>
+                                </optgroup>
+                                <optgroup label="Desktops">
+                                    <option value="M720s">Lenovo M720s</option>
+                                    <option value="Neo50s">Lenovo Neo50s</option>
+                                    <option value="P2 Ws">ThinkStation P2 Ws</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employee Name</label>
+                            <input type="text" class="form-control" id="add_emp_name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employee ID</label>
+                            <input type="text" class="form-control" id="add_emp_id">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date Deployed</label>
+                            <input type="date" class="form-control" id="add_date_deploy">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="add_status">
+                                <option value="Active">Active</option>
+                                <option value="Damaged">Damaged</option>
+                                <option value="Disposed">Disposed</option>
+                                <option value="In Repair">In Repair</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveNewAsset()">
+                    <i class="fas fa-save me-2"></i> Save Asset
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Asset Modal -->
+<div class="modal fade" id="editAssetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i> Edit Asset</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editAssetForm">
+                    <input type="hidden" id="edit_asset_id_hidden">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Asset ID</label>
+                            <input type="text" class="form-control" id="edit_asset_id_display" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Hostname *</label>
+                            <input type="text" class="form-control" id="edit_hostname" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Serial Number</label>
+                            <input type="text" class="form-control" id="edit_sn_no">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Model</label>
+                            <select class="form-select" id="edit_model">
+                                <option value="E490">Lenovo E490</option>
+                                <option value="X390 Yoga">Lenovo X390 Yoga</option>
+                                <option value="X13 Yoga">Lenovo X13 Yoga</option>
+                                <option value="E14">Lenovo E14</option>
+                                <option value="L14">Lenovo L14</option>
+                                <option value="Surface Pro">Microsoft Surface Pro</option>
+                                <option value="Surface Laptop">Microsoft Surface Laptop</option>
+                                <option value="Macbook">Apple Macbook</option>
+                                <option value="M720s">Lenovo M720s</option>
+                                <option value="Neo50s">Lenovo Neo50s</option>
+                                <option value="P2 Ws">ThinkStation P2 Ws</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employee Name</label>
+                            <input type="text" class="form-control" id="edit_emp_name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date Deployed</label>
+                            <input type="date" class="form-control" id="edit_date_deploy">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="edit_status">
+                                <option value="Active">Active</option>
+                                <option value="Damaged">Damaged</option>
+                                <option value="Disposed">Disposed</option>
+                                <option value="In Repair">In Repair</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="updateAsset()">
+                    <i class="fas fa-save me-2"></i> Update Asset
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allAssets = [];
+    let filteredAssets = [];
+    
+    // 1. Load Assets with better UX
+    async function loadAssets() {
+        showLoading(true);
+        try {
+            const response = await fetch('/api/assets');
+            if (!response.ok) throw new Error('Network response was not ok');
+            
+            allAssets = await response.json();
+            filteredAssets = [...allAssets];
+            
+            renderTable(filteredAssets);
+            showLoading(false);
+        } catch (error) {
+            console.error('Error loading assets:', error);
+            showLoading(false);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Failed to load assets. Please try again.'
+            });
+        }
+    }
+    
+    // 2. Render table with better formatting
+    function renderTable(assets) {
+        const tbody = document.getElementById('assetTableBody');
+        const noAssetsMessage = document.getElementById('noAssetsMessage');
+        
+        if (assets.length === 0) {
+            tbody.innerHTML = '';
+            noAssetsMessage.classList.remove('d-none');
+            return;
+        }
+        
+        noAssetsMessage.classList.add('d-none');
+        
+        tbody.innerHTML = assets.map(asset => {
+            // Status badge styling
+            let badgeClass = 'bg-secondary';
+            let badgeIcon = 'fa-question-circle';
+            
+            switch(asset.status) {
+                case 'Active': 
+                    badgeClass = 'bg-success'; 
+                    badgeIcon = 'fa-check-circle';
+                    break;
+                case 'Damaged': 
+                    badgeClass = 'bg-danger'; 
+                    badgeIcon = 'fa-times-circle';
+                    break;
+                case 'Disposed': 
+                    badgeClass = 'bg-dark'; 
+                    badgeIcon = 'fa-trash-alt';
+                    break;
+                case 'In Repair': 
+                    badgeClass = 'bg-warning text-dark'; 
+                    badgeIcon = 'fa-tools';
+                    break;
+            }
+            
+            // Date formatting
+            const dateStr = asset.date_deploy 
+                ? new Date(asset.date_deploy).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                })
+                : '-';
+            
+            return `
+                <tr>
+                    <td>
+                        <div class="fw-semibold">${asset.asset_id}</div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-desktop text-primary me-2"></i>
+                            <span>${asset.hostname || '-'}</span>
+                        </div>
+                    </td>
+                    <td>
+                        ${asset.emp_name ? `
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 30px; height: 30px;">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold">${asset.emp_name}</div>
+                                    <small class="text-muted">${asset.emp_id || ''}</small>
+                                </div>
+                            </div>
+                        ` : '-'}
+                    </td>
+                    <td><code>${asset.sn_no || '-'}</code></td>
+                    <td>
+                        <span class="badge bg-light text-dark border">
+                            <i class="fas fa-laptop me-1"></i> ${asset.model || 'Unknown'}
+                        </span>
+                    </td>
+                    <td>${dateStr}</td>
+                    <td>
+                        <span class="badge ${badgeClass}">
+                            <i class="fas ${badgeIcon} me-1"></i> ${asset.status || 'Unknown'}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-warning me-2" 
+                            onclick="openEditModal('${asset.asset_id}', '${asset.hostname || ''}', 
+                            '${asset.sn_no || ''}', '${asset.model || ''}', 
+                            '${asset.emp_name || ''}', '${asset.date_deploy || ''}', 
+                            '${asset.status || 'Active'}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAsset('${asset.asset_id}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // 3. Apply filters
+    function applyFilters() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const modelFilter = document.getElementById('modelFilter').value;
+        
+        filteredAssets = allAssets.filter(asset => {
+            const matchesSearch = !searchTerm || 
+                (asset.asset_id && asset.asset_id.toLowerCase().includes(searchTerm)) ||
+                (asset.hostname && asset.hostname.toLowerCase().includes(searchTerm)) ||
+                (asset.emp_name && asset.emp_name.toLowerCase().includes(searchTerm)) ||
+                (asset.sn_no && asset.sn_no.toLowerCase().includes(searchTerm));
+            
+            const matchesStatus = !statusFilter || asset.status === statusFilter;
+            const matchesModel = !modelFilter || asset.model === modelFilter;
+            
+            return matchesSearch && matchesStatus && matchesModel;
+        });
+        
+        renderTable(filteredAssets);
+    }
+    
+    // 4. Clear filters
+    document.getElementById('clearFilters').addEventListener('click', () => {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('modelFilter').value = '';
+        filteredAssets = [...allAssets];
+        renderTable(filteredAssets);
+    });
+    
+    // 5. Add Asset with validation
+    async function saveNewAsset() {
+        const assetId = document.getElementById('add_asset_id').value.trim();
+        const hostname = document.getElementById('add_hostname').value.trim();
+        
+        if (!assetId || !hostname) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Required Fields',
+                text: 'Asset ID and Hostname are required fields.'
+            });
+            return;
+        }
+        
+        const data = {
+            asset_id: assetId,
+            hostname: hostname,
+            sn_no: document.getElementById('add_sn_no').value.trim(),
+            model: document.getElementById('add_model').value,
+            emp_id: document.getElementById('add_emp_id').value.trim(),
+            emp_name: document.getElementById('add_emp_name').value.trim(),
+            date_deploy: document.getElementById('add_date_deploy').value,
+            status: document.getElementById('add_status').value
+        };
+        
+        try {
+            const response = await fetch('/api/assets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: result.message || 'Asset saved successfully!',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+                // Close modal and reset form
+                bootstrap.Modal.getInstance(document.getElementById('addAssetModal')).hide();
+                document.getElementById('addAssetForm').reset();
+                
+                // Reload assets
+                setTimeout(() => loadAssets(), 500);
+            } else {
+                throw new Error(result.error || 'Failed to save asset');
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: error.message
+            });
+        }
+    }
+    
+    // 6. Edit Asset Modal
+    function openEditModal(id, hostname, sn, model, emp, date, status) {
+        document.getElementById('edit_asset_id_hidden').value = id;
+        document.getElementById('edit_asset_id_display').value = id;
+        document.getElementById('edit_hostname').value = hostname;
+        document.getElementById('edit_sn_no').value = sn;
+        document.getElementById('edit_model').value = model;
+        document.getElementById('edit_emp_name').value = emp;
+        document.getElementById('edit_date_deploy').value = date ? new Date(date).toISOString().split('T')[0] : '';
+        document.getElementById('edit_status').value = status;
+        
+        const editModal = new bootstrap.Modal(document.getElementById('editAssetModal'));
+        editModal.show();
+    }
+    
+    // 7. Update Asset
+    async function updateAsset() {
+        const id = document.getElementById('edit_asset_id_hidden').value;
+        
+        const data = {
+            hostname: document.getElementById('edit_hostname').value,
+            sn_no: document.getElementById('edit_sn_no').value,
+            model: document.getElementById('edit_model').value,
+            emp_name: document.getElementById('edit_emp_name').value,
+            date_deploy: document.getElementById('edit_date_deploy').value,
+            status: document.getElementById('edit_status').value
+        };
+        
+        try {
+            const response = await fetch(`/api/assets/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Updated!',
+                    text: result.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+                bootstrap.Modal.getInstance(document.getElementById('editAssetModal')).hide();
+                setTimeout(() => loadAssets(), 500);
+            } else {
+                throw new Error(result.error || 'Failed to update asset');
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: error.message
+            });
+        }
+    }
+    
+    // 8. Delete Asset (Fixed Version)
+    async function deleteAsset(assetId) {
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: "This action cannot be undone!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!'
+        });
+        
+        if (result.isConfirmed) {
+            try {
+                const response = await fetch(`/api/assets/${assetId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    Swal.fire('Deleted!', 'Asset has been removed.', 'success');
+                    loadAssets(); // Refresh the table
+                } else {
+                    throw new Error(data.error || 'Failed to delete');
+                }
+            } catch (error) {
+                Swal.fire('Error!', error.message, 'error');
+            }
+        }
+    }
+    
+    // 9. Loading indicator
+    function showLoading(show) {
+        const loading = document.getElementById('loadingIndicator');
+        const table = document.getElementById('assetTable');
+        
+        if (show) {
+            loading.classList.remove('d-none');
+            table.style.opacity = '0.5';
+        } else {
+            loading.classList.add('d-none');
+            table.style.opacity = '1';
+        }
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAssets();
+        
+        // Live search
+        document.getElementById('searchInput').addEventListener('input', applyFilters);
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('modelFilter').addEventListener('change', applyFilters);
+        
+        // Auto-refresh every 30 seconds
+        setInterval(loadAssets, 30000);
+    });
+</script>
+{% endblock %}
